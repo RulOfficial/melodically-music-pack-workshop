@@ -62,10 +62,7 @@ form { padding: 26px 30px 30px; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; margin-top: 19px; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: #c5cec2; font-size: 11px; font-weight: 600; }
 .field > span i, .form-note i { color: var(--lime); font-style: normal; }
-.optional-tag { margin-left: 5px; color: #8b9b84; font: 8px 'DM Mono', monospace; letter-spacing: .06em; }
 .field small { color: #7f8d80; font-size: 10px; font-weight: 400; line-height: 1.5; }
-.youtube-preview { width: fit-content; color: var(--lime); font-size: 10px; text-decoration: none; }
-.youtube-preview:hover { text-decoration: underline; }
 .field input:not([type=file]), .field select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #354036; border-radius: 7px; outline: 0; color: var(--text); background: #111712; font-size: 12px; }
 .field input::placeholder { color: #657165; }
 .field input:focus, .field select:focus { border-color: #8db95b; box-shadow: 0 0 0 3px rgba(193, 250, 120, .08); }

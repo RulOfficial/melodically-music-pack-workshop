@@ -7,6 +7,7 @@
   <title>Melodically - Music Pack Workshop</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -161,9 +162,9 @@
           <small>Upload a local file. It must already be mono.</small>
         </label>
         <label class="field field-wide">
-          <span>Or use a direct OGG URL</span>
-          <input class="song-audio-url" type="url" placeholder="https://example.com/ancient-stars.ogg">
-          <small>The host must allow browser requests (CORS). YouTube links cannot provide the OGG audio.</small>
+          <span>Or convert from an audio URL</span>
+          <input class="song-audio-url" type="url" placeholder="https://example.com/ancient-stars.mp3">
+          <small>Direct audio files are converted to mono OGG in your browser. YouTube pages are not direct audio files. The host must allow browser requests (CORS).</small>
         </label>
         <label class="field field-wide">
           <span>Disc texture PNG <i>*</i></span>
@@ -174,12 +175,6 @@
           <span>Or use a direct PNG URL</span>
           <input class="song-texture-url" type="url" placeholder="https://example.com/ancient-stars.png">
           <small>The image host must allow browser requests (CORS). The file must be a PNG.</small>
-        </label>
-        <label class="field field-wide">
-          <span>YouTube video URL <span class="optional-tag">OPTIONAL REFERENCE</span></span>
-          <input class="song-youtube-url" type="url" placeholder="https://www.youtube.com/watch?v=...">
-          <small>Keep a video link handy while editing. It is not downloaded or included in the music pack.</small>
-          <a class="youtube-preview" hidden target="_blank" rel="noopener noreferrer">Open YouTube reference ↗</a>
         </label>
       </div>
     </fieldset>

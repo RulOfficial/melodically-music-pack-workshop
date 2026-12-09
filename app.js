@@ -11,6 +11,11 @@ const footer = document.querySelector('footer');
 const importFileInput = document.querySelector('#import-file');
 const importButton = document.querySelector('#import-existing');
 let importedPack = false;
+let audioConverterPromise;
+let audioConversionSequence = 0;
+
+const ffmpegBaseUrl = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
+const ffmpegPackageUrl = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd';
 
 function addSong(focus = true) {
   const song = songTemplate.content.firstElementChild.cloneNode(true);
@@ -110,9 +115,80 @@ async function fetchUrlBlob(url, label) {
   };
 }
 
-function isYouTubeUrl(value) {
-  const host = new URL(value).hostname.toLowerCase();
-  return host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtu.be';
+async function fetchBlobUrl(url, contentType, label) {
+  let response;
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new Error(`Could not download the ${label} for audio conversion. Check your internet connection and try again.`);
+  }
+  if (!response.ok) {
+    throw new Error(`The ${label} for audio conversion returned status ${response.status}.`);
+  }
+  return URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: contentType }));
+}
+
+async function getAudioConverter() {
+  if (!window.FFmpegWASM?.FFmpeg) {
+    throw new Error('The audio converter did not load. Check your internet connection and reload the page.');
+  }
+  if (!audioConverterPromise) {
+    audioConverterPromise = (async () => {
+      const ffmpeg = new window.FFmpegWASM.FFmpeg();
+      const [classWorkerURL, coreURL, wasmURL] = await Promise.all([
+        fetchBlobUrl(`${ffmpegPackageUrl}/814.ffmpeg.js`, 'text/javascript', 'audio worker'),
+        fetchBlobUrl(`${ffmpegBaseUrl}/ffmpeg-core.js`, 'text/javascript', 'audio converter'),
+        fetchBlobUrl(`${ffmpegBaseUrl}/ffmpeg-core.wasm`, 'application/wasm', 'audio converter')
+      ]);
+      await ffmpeg.load({ classWorkerURL, coreURL, wasmURL });
+      return ffmpeg;
+    })().catch(error => {
+      audioConverterPromise = undefined;
+      throw error;
+    });
+  }
+  return audioConverterPromise;
+}
+
+async function convertAudioToOgg(blob, index) {
+  showStatus('Loading the audio converter. Its first download may take a little while...', false);
+  const ffmpeg = await getAudioConverter();
+  const sequence = ++audioConversionSequence;
+  const inputPath = `input-${sequence}.audio`;
+  const outputPath = `output-${sequence}.ogg`;
+  let inputCreated = false;
+  let outputCreated = false;
+
+  try {
+    await ffmpeg.writeFile(inputPath, new Uint8Array(await blob.arrayBuffer()));
+    inputCreated = true;
+    showStatus(`Converting track ${index + 1} to mono OGG...`, false);
+    const exitCode = await ffmpeg.exec([
+      '-i', inputPath,
+      '-vn',
+      '-map', '0:a:0',
+      '-map_metadata', '-1',
+      '-ac', '1',
+      '-ar', '44100',
+      '-c:a', 'libvorbis',
+      '-q:a', '5',
+      outputPath
+    ]);
+    if (exitCode !== 0) {
+      throw new Error(`Track ${index + 1}: this audio URL could not be converted. Use a direct audio-file URL in a supported format.`);
+    }
+    outputCreated = true;
+    const convertedAudio = new Blob([await ffmpeg.readFile(outputPath)], { type: 'audio/ogg' });
+    if (!await hasSignature(convertedAudio, [79, 103, 103, 83])) {
+      throw new Error(`Track ${index + 1}: audio conversion did not produce a valid OGG file.`);
+    }
+    return convertedAudio;
+  } finally {
+    const cleanup = [];
+    if (inputCreated) cleanup.push(ffmpeg.deleteFile(inputPath));
+    if (outputCreated) cleanup.push(ffmpeg.deleteFile(outputPath));
+    await Promise.all(cleanup);
+  }
 }
 
 function getSongData(card, index) {
@@ -126,7 +202,6 @@ function getSongData(card, index) {
   const audioUrl = card.querySelector('.song-audio-url').value.trim();
   const textureFile = card.querySelector('.song-texture-file').files[0];
   const textureUrl = card.querySelector('.song-texture-url').value.trim();
-  const youtubeUrl = card.querySelector('.song-youtube-url').value.trim();
 
   if (!isValidId(id)) {
     throw new Error(`Track ${index + 1}: use lowercase letters and numbers for the ID.`);
@@ -145,16 +220,13 @@ function getSongData(card, index) {
     throw new Error(`Track ${index + 1}: choose a local OGG file or an audio URL, not both.`);
   }
   if (!audioFile && !audioUrl) {
-    throw new Error(`Track ${index + 1}: select an OGG file or enter a direct OGG URL.`);
+    throw new Error(`Track ${index + 1}: select a local OGG file or enter a direct audio URL.`);
   }
   if (audioFile && !audioFile.name.toLowerCase().endsWith('.ogg')) {
     throw new Error(`Track ${index + 1}: the audio file must use the OGG format.`);
   }
   if (audioUrl) {
     parseHttpUrl(audioUrl, `Track ${index + 1} audio`);
-    if (isYouTubeUrl(audioUrl)) {
-      throw new Error(`Track ${index + 1}: YouTube links cannot be converted into OGG here. Use a mono OGG file or a direct OGG URL instead.`);
-    }
   }
   if (textureFile && textureUrl) {
     throw new Error(`Track ${index + 1}: choose a local texture or a texture URL, not both.`);
@@ -168,10 +240,6 @@ function getSongData(card, index) {
   if (textureUrl) {
     parseHttpUrl(textureUrl, `Track ${index + 1} texture`);
   }
-  if (youtubeUrl && !isYouTubeUrl(parseHttpUrl(youtubeUrl, `Track ${index + 1} YouTube reference`).href)) {
-    throw new Error(`Track ${index + 1}: enter a youtube.com or youtu.be video link.`);
-  }
-
   return {
     id,
     title,
@@ -194,14 +262,11 @@ async function getAudioBlob(song, index) {
     return song.audioFile;
   }
 
-  const { blob, contentType, finalUrl } = await fetchUrlBlob(song.audioUrl, `Track ${index + 1} audio`);
-  if (!/\.ogg(?:$|[?#])/i.test(finalUrl) && !/ogg|vorbis/i.test(contentType)) {
-    throw new Error(`Track ${index + 1} URL does not appear to point to an OGG file.`);
+  const { blob, contentType } = await fetchUrlBlob(song.audioUrl, `Track ${index + 1} audio`);
+  if (/^(text\/html|application\/xhtml\+xml)(?:;|$)/i.test(contentType)) {
+    throw new Error(`Track ${index + 1}: this URL returned a web page, not a direct audio file.`);
   }
-  if (!await hasSignature(blob, [79, 103, 103, 83])) {
-    throw new Error(`Track ${index + 1} URL did not return a valid OGG file.`);
-  }
-  return blob;
+  return convertAudioToOgg(blob, index);
 }
 
 async function getTextureBlob(song, index) {
@@ -427,23 +492,6 @@ songsList.addEventListener('click', event => {
   if (!removeButton || songsList.children.length <= 1) return;
   removeButton.closest('.song-card').remove();
   updateSongNumbers();
-});
-songsList.addEventListener('input', event => {
-  const input = event.target;
-  if (!input.matches('.song-youtube-url')) return;
-  const link = input.parentElement.querySelector('.youtube-preview');
-  try {
-    const url = new URL(input.value.trim());
-    if (['http:', 'https:'].includes(url.protocol) && isYouTubeUrl(url.href)) {
-      link.href = url.href;
-      link.hidden = false;
-      return;
-    }
-  } catch {
-    link.hidden = true;
-    return;
-  }
-  link.hidden = true;
 });
 form.addEventListener('submit', createPack);
 addSong(false);
