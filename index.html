@@ -7,7 +7,6 @@
   <title>Melodically - Music Pack Workshop</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -21,7 +20,7 @@
 
     <main>
       <section class="intro">
-        <h1>Make a new<br><span>music disc.</span></h1>
+        <h1>Make a new<br><span>music pack.</span></h1>
         <p class="intro-copy">Create custom music discs for Minecraft. Add your tracks and artwork, then export a music pack for Melodically.</p>
         <div class="requirements">
           <div class="requirement"><span class="check">✓</span><span><b>packinfo.json</b><small>Your pack details and song info</small></span></div>
@@ -158,23 +157,13 @@
         </label>
         <label class="field field-wide">
           <span>OGG audio file <i>*</i></span>
-          <input class="song-audio-file" type="file" accept=".ogg,audio/ogg,audio/vorbis">
-          <small>Upload a local file. It must already be mono.</small>
-        </label>
-        <label class="field field-wide">
-          <span>Or convert from an audio URL</span>
-          <input class="song-audio-url" type="url" placeholder="https://example.com/ancient-stars.mp3">
-          <small>Direct audio files are converted to mono OGG in your browser. YouTube pages are not direct audio files. The host must allow browser requests (CORS).</small>
+          <input class="song-audio-file" type="file" accept=".ogg,audio/ogg,audio/vorbis" required>
+          <small>Upload a local mono OGG file.</small>
         </label>
         <label class="field field-wide">
           <span>Disc texture PNG <i>*</i></span>
-          <input class="song-texture-file" type="file" accept=".png,image/png">
-          <small>Upload a local PNG, or paste a direct PNG URL below.</small>
-        </label>
-        <label class="field field-wide">
-          <span>Or use a direct PNG URL</span>
-          <input class="song-texture-url" type="url" placeholder="https://example.com/ancient-stars.png">
-          <small>The image host must allow browser requests (CORS). The file must be a PNG.</small>
+          <input class="song-texture-file" type="file" accept=".png,image/png" required>
+          <small>Upload a local PNG texture.</small>
         </label>
       </div>
     </fieldset>

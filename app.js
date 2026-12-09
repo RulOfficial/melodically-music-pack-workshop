@@ -11,11 +11,6 @@ const footer = document.querySelector('footer');
 const importFileInput = document.querySelector('#import-file');
 const importButton = document.querySelector('#import-existing');
 let importedPack = false;
-let audioConverterPromise;
-let audioConversionSequence = 0;
-
-const ffmpegBaseUrl = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
-const ffmpegPackageUrl = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd';
 
 function addSong(focus = true) {
   const song = songTemplate.content.firstElementChild.cloneNode(true);
@@ -84,113 +79,6 @@ async function hasSignature(blob, signature) {
   return signature.every((byte, index) => bytes[index] === byte);
 }
 
-function parseHttpUrl(value, label) {
-  try {
-    const url = new URL(value);
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
-    return url;
-  } catch {
-    throw new Error(`${label}: enter a valid HTTP or HTTPS URL.`);
-  }
-}
-
-async function fetchUrlBlob(url, label) {
-  let response;
-  try {
-    response = await fetch(url);
-  } catch {
-    throw new Error(`Could not fetch ${label}. Check the URL and make sure its host allows CORS.`);
-  }
-  if (!response.ok) {
-    throw new Error(`${label} URL returned status ${response.status}.`);
-  }
-  const blob = await response.blob();
-  if (blob.size === 0) {
-    throw new Error(`${label} is empty.`);
-  }
-  return {
-    blob,
-    contentType: response.headers.get('content-type') || '',
-    finalUrl: response.url || url
-  };
-}
-
-async function fetchBlobUrl(url, contentType, label) {
-  let response;
-  try {
-    response = await fetch(url);
-  } catch {
-    throw new Error(`Could not download the ${label} for audio conversion. Check your internet connection and try again.`);
-  }
-  if (!response.ok) {
-    throw new Error(`The ${label} for audio conversion returned status ${response.status}.`);
-  }
-  return URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: contentType }));
-}
-
-async function getAudioConverter() {
-  if (!window.FFmpegWASM?.FFmpeg) {
-    throw new Error('The audio converter did not load. Check your internet connection and reload the page.');
-  }
-  if (!audioConverterPromise) {
-    audioConverterPromise = (async () => {
-      const ffmpeg = new window.FFmpegWASM.FFmpeg();
-      const [classWorkerURL, coreURL, wasmURL] = await Promise.all([
-        fetchBlobUrl(`${ffmpegPackageUrl}/814.ffmpeg.js`, 'text/javascript', 'audio worker'),
-        fetchBlobUrl(`${ffmpegBaseUrl}/ffmpeg-core.js`, 'text/javascript', 'audio converter'),
-        fetchBlobUrl(`${ffmpegBaseUrl}/ffmpeg-core.wasm`, 'application/wasm', 'audio converter')
-      ]);
-      await ffmpeg.load({ classWorkerURL, coreURL, wasmURL });
-      return ffmpeg;
-    })().catch(error => {
-      audioConverterPromise = undefined;
-      throw error;
-    });
-  }
-  return audioConverterPromise;
-}
-
-async function convertAudioToOgg(blob, index) {
-  showStatus('Loading the audio converter. Its first download may take a little while...', false);
-  const ffmpeg = await getAudioConverter();
-  const sequence = ++audioConversionSequence;
-  const inputPath = `input-${sequence}.audio`;
-  const outputPath = `output-${sequence}.ogg`;
-  let inputCreated = false;
-  let outputCreated = false;
-
-  try {
-    await ffmpeg.writeFile(inputPath, new Uint8Array(await blob.arrayBuffer()));
-    inputCreated = true;
-    showStatus(`Converting track ${index + 1} to mono OGG...`, false);
-    const exitCode = await ffmpeg.exec([
-      '-i', inputPath,
-      '-vn',
-      '-map', '0:a:0',
-      '-map_metadata', '-1',
-      '-ac', '1',
-      '-ar', '44100',
-      '-c:a', 'libvorbis',
-      '-q:a', '5',
-      outputPath
-    ]);
-    if (exitCode !== 0) {
-      throw new Error(`Track ${index + 1}: this audio URL could not be converted. Use a direct audio-file URL in a supported format.`);
-    }
-    outputCreated = true;
-    const convertedAudio = new Blob([await ffmpeg.readFile(outputPath)], { type: 'audio/ogg' });
-    if (!await hasSignature(convertedAudio, [79, 103, 103, 83])) {
-      throw new Error(`Track ${index + 1}: audio conversion did not produce a valid OGG file.`);
-    }
-    return convertedAudio;
-  } finally {
-    const cleanup = [];
-    if (inputCreated) cleanup.push(ffmpeg.deleteFile(inputPath));
-    if (outputCreated) cleanup.push(ffmpeg.deleteFile(outputPath));
-    await Promise.all(cleanup);
-  }
-}
-
 function getSongData(card, index) {
   const id = card.querySelector('.song-id').value.trim();
   const title = card.querySelector('.song-title').value.trim();
@@ -199,9 +87,7 @@ function getSongData(card, index) {
   const length = Number(card.querySelector('.song-length').value);
   const comparatorInput = card.querySelector('.song-comparator').value.trim();
   const audioFile = card.querySelector('.song-audio-file').files[0];
-  const audioUrl = card.querySelector('.song-audio-url').value.trim();
   const textureFile = card.querySelector('.song-texture-file').files[0];
-  const textureUrl = card.querySelector('.song-texture-url').value.trim();
 
   if (!isValidId(id)) {
     throw new Error(`Track ${index + 1}: use lowercase letters and numbers for the ID.`);
@@ -216,29 +102,17 @@ function getSongData(card, index) {
   if (comparator !== undefined && (!Number.isInteger(comparator) || comparator < 0 || comparator > 15)) {
     throw new Error(`Track ${index + 1}: comparator output must be between 0 and 15.`);
   }
-  if (audioFile && audioUrl) {
-    throw new Error(`Track ${index + 1}: choose a local OGG file or an audio URL, not both.`);
+  if (!audioFile) {
+    throw new Error(`Track ${index + 1}: select a local OGG audio file.`);
   }
-  if (!audioFile && !audioUrl) {
-    throw new Error(`Track ${index + 1}: select a local OGG file or enter a direct audio URL.`);
-  }
-  if (audioFile && !audioFile.name.toLowerCase().endsWith('.ogg')) {
+  if (!audioFile.name.toLowerCase().endsWith('.ogg')) {
     throw new Error(`Track ${index + 1}: the audio file must use the OGG format.`);
   }
-  if (audioUrl) {
-    parseHttpUrl(audioUrl, `Track ${index + 1} audio`);
+  if (!textureFile) {
+    throw new Error(`Track ${index + 1}: upload a local PNG texture.`);
   }
-  if (textureFile && textureUrl) {
-    throw new Error(`Track ${index + 1}: choose a local texture or a texture URL, not both.`);
-  }
-  if (!textureFile && !textureUrl) {
-    throw new Error(`Track ${index + 1}: upload a PNG texture or enter a direct PNG URL.`);
-  }
-  if (textureFile && (!textureFile.name.toLowerCase().endsWith('.png') || (textureFile.type && textureFile.type !== 'image/png'))) {
+  if (!textureFile.name.toLowerCase().endsWith('.png') || (textureFile.type && textureFile.type !== 'image/png')) {
     throw new Error(`Track ${index + 1}: the texture file must be a PNG image.`);
-  }
-  if (textureUrl) {
-    parseHttpUrl(textureUrl, `Track ${index + 1} texture`);
   }
   return {
     id,
@@ -248,43 +122,22 @@ function getSongData(card, index) {
     length,
     comparator,
     audioFile,
-    audioUrl,
-    textureFile,
-    textureUrl
+    textureFile
   };
 }
 
 async function getAudioBlob(song, index) {
-  if (song.audioFile) {
-    if (!await hasSignature(song.audioFile, [79, 103, 103, 83])) {
-      throw new Error(`Track ${index + 1}: the selected file does not have a valid OGG header.`);
-    }
-    return song.audioFile;
+  if (!await hasSignature(song.audioFile, [79, 103, 103, 83])) {
+    throw new Error(`Track ${index + 1}: the selected file does not have a valid OGG header.`);
   }
-
-  const { blob, contentType } = await fetchUrlBlob(song.audioUrl, `Track ${index + 1} audio`);
-  if (/^(text\/html|application\/xhtml\+xml)(?:;|$)/i.test(contentType)) {
-    throw new Error(`Track ${index + 1}: this URL returned a web page, not a direct audio file.`);
-  }
-  return convertAudioToOgg(blob, index);
+  return song.audioFile;
 }
 
 async function getTextureBlob(song, index) {
-  if (song.textureFile) {
-    if (!await hasSignature(song.textureFile, [137, 80, 78, 71, 13, 10, 26, 10])) {
-      throw new Error(`Track ${index + 1}: the selected texture does not have a valid PNG header.`);
-    }
-    return song.textureFile;
+  if (!await hasSignature(song.textureFile, [137, 80, 78, 71, 13, 10, 26, 10])) {
+    throw new Error(`Track ${index + 1}: the selected texture does not have a valid PNG header.`);
   }
-
-  const { blob, contentType, finalUrl } = await fetchUrlBlob(song.textureUrl, `Track ${index + 1} texture`);
-  if (!/\.png(?:$|[?#])/i.test(finalUrl) && !/image\/png/i.test(contentType)) {
-    throw new Error(`Track ${index + 1} URL does not appear to point to a PNG image.`);
-  }
-  if (!await hasSignature(blob, [137, 80, 78, 71, 13, 10, 26, 10])) {
-    throw new Error(`Track ${index + 1} URL did not return a valid PNG image.`);
-  }
-  return blob;
+  return song.textureFile;
 }
 
 function setInputFile(input, file) {
