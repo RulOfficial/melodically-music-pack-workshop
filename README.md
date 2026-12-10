@@ -8,6 +8,7 @@ Melodically is made by [Jeropizza](https://github.com/Jeropizza).
 
 - Create a new music pack or import an existing compatible ZIP.
 - Add track details, mono OGG audio, and PNG disc textures from your device.
+- Select the pack color from Minecraft's 16 dye colors.
 - Export a ZIP containing `packinfo.json`, `audio/`, and `textures/`.
 
 ## Use

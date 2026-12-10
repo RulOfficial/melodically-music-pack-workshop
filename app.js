@@ -23,7 +23,7 @@ function updateSongNumbers() {
   songsList.querySelectorAll('.song-card').forEach((song, index) => {
     song.querySelector('.song-index b').textContent = String(index + 1).padStart(2, '0');
     song.querySelector('.remove-song').disabled = songsList.children.length === 1;
-    song.querySelector('.remove-song').setAttribute('aria-label', `Remove track ${index + 1}`);
+    song.querySelector('.remove-song').setAttribute('aria-label', `Remove Track ${index + 1}`);
   });
 }
 
@@ -227,7 +227,14 @@ async function importMusicPack(file) {
     document.querySelector('#pack-id').value = packInfo.id;
     document.querySelector('#pack-name').value = packInfo.name;
     document.querySelector('#pack-author').value = typeof packInfo.author === 'string' ? packInfo.author : '';
-    document.querySelector('#pack-color').value = packInfo.color;
+    const colorSelect = document.querySelector('#pack-color');
+    colorSelect.querySelector('[data-imported-color]')?.remove();
+    if (![...colorSelect.options].some(option => option.value === packInfo.color)) {
+      const option = new Option(packInfo.color, packInfo.color);
+      option.dataset.importedColor = '';
+      colorSelect.add(option);
+    }
+    colorSelect.value = packInfo.color;
 
     for (const importedSong of importedSongs) {
       const card = songTemplate.content.firstElementChild.cloneNode(true);
@@ -277,16 +284,11 @@ async function createPack(event) {
       throw new Error('Use lowercase letters and numbers for the pack ID.');
     }
 
-    const cards = [...songsList.querySelectorAll('.song-card')];
-    const songs = cards.map(getSongData);
+    const songs = [...songsList.querySelectorAll('.song-card')].map(getSongData);
     const songIds = new Set();
-    for (const [index, song] of songs.entries()) {
+    for (const song of songs) {
       if (songIds.has(song.id)) throw new Error(`Track ID "${song.id}" is used more than once.`);
       songIds.add(song.id);
-      const audioFileInput = cards[index].querySelector('.song-audio-file');
-      if (audioFileInput.files[0] && audioFileInput.files[0].type && !/ogg|vorbis/i.test(audioFileInput.files[0].type)) {
-        throw new Error(`Track ${index + 1}: the selected audio file does not appear to be OGG.`);
-      }
     }
 
     const packInfo = {

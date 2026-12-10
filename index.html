@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111711">
+  <meta name="theme-color" content="#101827">
   <title>Melodically - Music Pack Workshop</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
@@ -13,38 +13,32 @@
   <div class="page-shell">
     <header class="topbar">
       <a class="brand" href="#" aria-label="Melodically home">
-        <span class="brand-mark" aria-hidden="true">♫</span>
-        <span>MELODICALLY<span class="brand-sub">MUSIC PACK STUDIO</span></span>
+        <span>Melodically</span><span class="brand-sub">Music Pack Workshop</span>
       </a>
     </header>
 
     <main>
       <section class="intro">
-        <h1>Make a new<br><span>music pack.</span></h1>
-        <p class="intro-copy">Create custom music discs for Minecraft. Add your tracks and artwork, then export a music pack for Melodically.</p>
+        <h1>Music Pack<br><span>Workshop</span></h1>
+        <p class="intro-copy">Create or edit music packs for the Melodically Minecraft mod.</p>
         <div class="requirements">
-          <div class="requirement"><span class="check">✓</span><span><b>packinfo.json</b><small>Your pack details and song info</small></span></div>
-          <div class="requirement"><span class="check">♫</span><span><b>audio/</b><small>One mono OGG file per song</small></span></div>
-          <div class="requirement"><span class="check">▧</span><span><b>textures/</b><small>One PNG disc texture per song</small></span></div>
+          <div class="requirement"><b>packinfo.json</b><small>Pack and track details</small></div>
+          <div class="requirement"><b>audio/</b><small>Mono OGG files</small></div>
+          <div class="requirement"><b>textures/</b><small>PNG disc textures</small></div>
         </div>
       </section>
 
       <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title">
         <div class="welcome-heading">
-          <div class="eyebrow">PICK YOUR ADVENTURE</div>
-          <h2 id="welcome-title">How are we making music today?</h2>
-          <p>Start a fresh pack or bring an old favorite back to the workshop.</p>
+          <h2 id="welcome-title">Create or Import a Pack</h2>
+          <p>Choose how to begin.</p>
         </div>
         <div class="entry-cards">
           <button id="create-new" class="entry-card" type="button">
-            <span class="entry-icon" aria-hidden="true">✦</span>
-            <span class="entry-copy"><strong>Start a new pack</strong><small>Build a soundtrack from scratch.</small></span>
-            <span class="entry-arrow" aria-hidden="true">↗</span>
+            <span class="entry-copy"><strong>Create a Pack</strong><small>Enter pack details and add tracks.</small></span>
           </button>
           <button id="import-existing" class="entry-card" type="button">
-            <span class="entry-icon" aria-hidden="true">↥</span>
-            <span class="entry-copy"><strong>Import a music pack</strong><small>Open a compatible pack ZIP and pick up where you left off.</small></span>
-            <span class="entry-arrow" aria-hidden="true">↗</span>
+            <span class="entry-copy"><strong>Import a Pack</strong><small>Open and edit a compatible ZIP file.</small></span>
           </button>
         </div>
         <p id="welcome-status" class="status" role="status" aria-live="polite"></p>
@@ -53,47 +47,61 @@
 
       <section id="builder" class="builder" aria-labelledby="builder-title" hidden>
         <div class="builder-heading">
-          <div>
-            <div class="eyebrow">THE WORKSHOP</div>
-            <h2 id="builder-title">Create your music pack</h2>
-          </div>
-          <button id="back-to-start" class="back-button" type="button">← Choose another path</button>
+          <h2 id="builder-title">Create Your Music Pack</h2>
+          <button id="back-to-start" class="back-button" type="button">Back</button>
         </div>
 
         <form id="pack-form" novalidate>
-          <div class="section-title"><span class="section-number">01</span><h3>Pack details</h3></div>
+          <div class="section-title"><span class="section-number">01</span><h3>Pack Details</h3></div>
           <div class="field-grid">
             <label class="field">
-              <span>Unique pack ID <i>*</i></span>
+              <span>Unique Pack ID <i>*</i></span>
               <input id="pack-id" name="packId" type="text" placeholder="midnightoverworld" required>
-              <small>Give this pack a short, memorable ID.</small>
+              <small>Lowercase letters and numbers only.</small>
             </label>
             <label class="field">
-              <span>Pack name <i>*</i></span>
-              <input id="pack-name" name="packName" type="text" placeholder="The Midnight Overworld" required>
+              <span>Pack Name <i>*</i></span>
+              <input id="pack-name" name="packName" type="text" placeholder="Pack name" required>
             </label>
             <label class="field">
-              <span>Pack author</span>
+              <span>Pack Author</span>
               <input id="pack-author" name="packAuthor" type="text" placeholder="Your name (optional)">
             </label>
             <label class="field">
               <span>Color <i>*</i></span>
-              <input id="pack-color" name="packColor" type="text" placeholder="red, blue, gold..." required>
-              <small>Enter the color used by the mod.</small>
+              <select id="pack-color" name="packColor" required>
+                <option value="">Select a color</option>
+                <option value="white">White</option>
+                <option value="orange">Orange</option>
+                <option value="magenta">Magenta</option>
+                <option value="light_blue">Light Blue</option>
+                <option value="yellow">Yellow</option>
+                <option value="lime">Lime</option>
+                <option value="pink">Pink</option>
+                <option value="gray">Gray</option>
+                <option value="light_gray">Light Gray</option>
+                <option value="cyan">Cyan</option>
+                <option value="purple">Purple</option>
+                <option value="blue">Blue</option>
+                <option value="brown">Brown</option>
+                <option value="green">Green</option>
+                <option value="red">Red</option>
+                <option value="black">Black</option>
+              </select>
             </label>
           </div>
 
           <div class="songs-heading">
             <div class="section-title"><span class="section-number">02</span><h3>Tracks</h3></div>
-            <button id="add-song" class="button button-secondary" type="button"><span>＋</span> Add a track</button>
+            <button id="add-song" class="button button-secondary" type="button">Add Track</button>
           </div>
           <div id="songs-list" class="songs-list" aria-live="polite"></div>
           <p class="form-note"><i>*</i> Required fields. A track ID becomes <code>id.ogg</code> and <code>id.png</code>.</p>
 
           <div class="submit-row">
-            <div class="privacy-note"><span class="lock-icon" aria-hidden="true">▣</span><span>Your files stay on your device.<br>Nothing is uploaded to us.</span></div>
+            <div class="privacy-note">Files stay on your device.</div>
             <button id="download-pack" class="button button-primary" type="submit">
-              <span>Download music pack .ZIP</span><span class="button-arrow" aria-hidden="true">↗</span>
+              Download pack ZIP
             </button>
           </div>
           <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -101,18 +109,13 @@
       </section>
     </main>
     <section class="install-callout" aria-labelledby="install-title" hidden>
-      <div class="install-copy">
-        <div class="eyebrow">FINAL CHECKPOINT</div>
-        <h2 id="install-title">Ready for its debut?</h2>
-        <p>Your new soundtrack is one drop away from the world.</p>
-      </div>
+      <h2 id="install-title">Install Pack</h2>
       <div class="install-destination">
-        <span class="install-label">DROP THE ZIP INTO</span>
+        <span class="install-label">COPY THE ZIP TO</span>
         <code>config/melodically_musicpacks</code>
-        <span class="install-arrow" aria-hidden="true">↘</span>
       </div>
     </section>
-    <footer hidden><span>MADE FOR MELODICALLY. BUILT FOR YOUR WORLD.</span><span>Now go make some noise.</span></footer>
+    <footer hidden>Melodically Music Pack Workshop</footer>
   </div>
 
   <template id="song-template">
@@ -129,15 +132,15 @@
           <small>Used for the matching audio and texture filenames.</small>
         </label>
         <label class="field">
-          <span>Track title <i>*</i></span>
+          <span>Track Title <i>*</i></span>
           <input class="song-title" type="text" placeholder="Ancient Stars" required>
         </label>
         <label class="field">
-          <span>Track artist <i>*</i></span>
+          <span>Track Artist <i>*</i></span>
           <input class="song-author" type="text" placeholder="Artist or composer" required>
         </label>
         <label class="field">
-          <span>Disc rarity</span>
+          <span>Disc Rarity</span>
           <select class="song-rarity">
             <option value="">Not specified</option>
             <option value="common">common</option>
@@ -147,21 +150,21 @@
           </select>
         </label>
         <label class="field">
-          <span>Length (seconds) <i>*</i></span>
+          <span>Length (Seconds) <i>*</i></span>
           <input class="song-length" type="number" min="1" step="1" placeholder="180" required>
         </label>
         <label class="field">
-          <span>Comparator output</span>
+          <span>Comparator Output</span>
           <input class="song-comparator" type="number" min="0" max="15" step="1" placeholder="0–15">
           <small>Optional. Choose a value from 0 to 15.</small>
         </label>
         <label class="field field-wide">
-          <span>OGG audio file <i>*</i></span>
+          <span>OGG Audio File <i>*</i></span>
           <input class="song-audio-file" type="file" accept=".ogg,audio/ogg,audio/vorbis" required>
           <small>Upload a local mono OGG file.</small>
         </label>
         <label class="field field-wide">
-          <span>Disc texture PNG <i>*</i></span>
+          <span>Disc Texture PNG <i>*</i></span>
           <input class="song-texture-file" type="file" accept=".png,image/png" required>
           <small>Upload a local PNG texture.</small>
         </label>
